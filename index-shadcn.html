@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Supervip — Deck (ShadCN Style)</title>
+    <meta name="description" content="Versão alternativa com estética ShadCN: hierarquia mais clara, gradientes e métricas destacadas." />
+
+    <!-- Tailwind config antes do CDN -->
+    <script>
+      tailwind = window.tailwind || {};
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              shd: {
+                background: 'hsl(var(--background))',
+                foreground: 'hsl(var(--foreground))',
+                card: 'hsl(var(--card))',
+                cardForeground: 'hsl(var(--card-foreground))',
+                primary: 'hsl(var(--primary))',
+                primaryForeground: 'hsl(var(--primary-foreground))',
+                secondary: 'hsl(var(--secondary))',
+                secondaryForeground: 'hsl(var(--secondary-foreground))',
+                muted: 'hsl(var(--muted))',
+                mutedForeground: 'hsl(var(--muted-foreground))',
+                accent: 'hsl(var(--accent))',
+                accentForeground: 'hsl(var(--accent-foreground))',
+                destructive: 'hsl(var(--destructive))',
+                border: 'hsl(var(--border))',
+                ring: 'hsl(var(--ring))'
+              },
+              brand: {
+                50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81'
+              }
+            },
+            boxShadow: {
+              glow: '0 6px 30px rgba(99,102,241,.25)',
+              soft: '0 2px 10px rgba(0,0,0,.25)'
+            },
+            borderRadius: {
+              xl: '1rem',
+              '2xl': '1.25rem'
+            },
+            animation: {
+              float: 'float 9s ease-in-out infinite'
+            },
+            keyframes: {
+              float: {
+                '0%,100%': { transform: 'translateY(0px)' },
+                '50%': { transform: 'translateY(-8px)' }
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js para animação do Hero (com fallback local) -->
+    <script src="https://unpkg.com/three@0.164.1/build/three.min.js" onerror="(function(){var s=document.createElement('script');s.src='/node_modules/three/build/three.min.js';document.head.appendChild(s);}())"></script>
+
+    <!-- React 18 (UMD) + Babel para JSX somente neste protótipo -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.25.0/babel.min.js"></script>
+
+    <style>
+      :root { color-scheme: dark light; }
+      html, body { height: 100%; }
+      /* Tema escuro inspirado em ShadCN */
+      .theme-iris-night {
+        --background: 240 10% 4%;
+        --foreground: 0 0% 100%;
+        --card: 240 10% 8%;
+        --card-foreground: 0 0% 100%;
+        --primary: 255 85% 65%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 210 100% 60%;
+        --secondary-foreground: 0 0% 98%;
+        --muted: 240 7% 16%;
+        --muted-foreground: 220 14% 80%;
+        --accent: 280 90% 65%;
+        --accent-foreground: 0 0% 98%;
+        --destructive: 0 84% 60%;
+        --border: 240 6% 22%;
+        --ring: 255 85% 65%;
+      }
+      /* Fundo com gradientes superpostos */
+      .bg-iris {
+        background:
+          radial-gradient(1200px 600px at -10% 0%, rgba(99,102,241,.25), transparent 60%),
+          radial-gradient(1000px 500px at 110% 20%, rgba(56,189,248,.18), transparent 60%),
+          radial-gradient(900px 500px at 50% 120%, rgba(168,85,247,.16), transparent 60%),
+          hsl(var(--background));
+      }
+      .noise-mask { mask-image: radial-gradient(70% 50% at 50% 40%, black 60%, transparent 100%); }
+    </style>
+  </head>
+  <body class="theme-iris-night min-h-screen bg-iris text-[hsl(var(--foreground))] antialiased selection:bg-[hsl(var(--primary))]/30 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react">
+      const { useState, useEffect } = React;
+
+      // ---------- UI Primitives ----------
+      const Container = ({ children, className = '' }) => (
+        <div className={`mx-auto w-full max-w-7xl px-6 md:px-8 ${className}`}>{children}</div>
+      );
+
+      const Card = ({ children, className = '' }) => (
+        <div className={`relative rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-soft ${className}`}>
+          <div className="absolute inset-px rounded-[calc(1rem-1px)] bg-gradient-to-b from-white/8 to-transparent pointer-events-none"></div>
+          <div className="relative p-5 md:p-6">{children}</div>
+        </div>
+      );
+
+      const SectionTitle = ({ eyebrow, title, subtitle }) => (
+        <div className="mb-6 md:mb-8">
+          {eyebrow && <div className="text-sm text-white/70">{eyebrow}</div>}
+          <h2 className="text-2xl md:text-4xl font-semibold tracking-tight text-white mt-1">{title}</h2>
+          {subtitle && <p className="text-[hsl(var(--muted-foreground))] mt-2 max-w-3xl">{subtitle}</p>}
+        </div>
+      );
+
+      // ---------- Hero ----------
+      // Animação do Hero: ondas de partículas sutis
+      const useHeroWave = (canvasId = 'hero-canvas') => {
+        React.useEffect(() => {
+          let cleanup = null;
+          let pollId = 0;
+
+          const tryInit = () => {
+            const THREERef = window.THREE;
+            const canvas = document.getElementById(canvasId);
+            if (!THREERef || !canvas) return false;
+
+            const renderer = new THREERef.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setClearColor(0x000000, 0);
+
+            const scene = new THREERef.Scene();
+            const camera = new THREERef.PerspectiveCamera(60, 2, 0.1, 100);
+            camera.position.set(0, 10, 22);
+
+            const gridSize = 140; // largura
+            const gridDepth = 80;  // profundidade
+            const step = 1.1;
+            const geometry = new THREERef.BufferGeometry();
+            const points = [];
+            for (let z = 0; z < gridDepth; z++) {
+              for (let x = -gridSize / 2; x < gridSize / 2; x++) {
+                points.push(x * step, 0, z * step);
+              }
+            }
+            const positionAttr = new THREERef.Float32BufferAttribute(new Float32Array(points), 3);
+            geometry.setAttribute('position', positionAttr);
+            const material = new THREERef.PointsMaterial({
+              color: 0xbfd1ff,
+              size: 0.6,
+              transparent: true,
+              opacity: 1,
+              blending: THREERef.AdditiveBlending,
+              depthWrite: false
+            });
+            const mesh = new THREERef.Points(geometry, material);
+            mesh.position.set(0, -2, -35);
+            scene.add(mesh);
+
+            const resize = () => {
+              const rect = canvas.getBoundingClientRect();
+              const width = rect.width > 0 ? rect.width : window.innerWidth;
+              const height = rect.height > 0 ? rect.height : Math.max(window.innerHeight * 0.6, 360);
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              renderer.setPixelRatio(dpr);
+              renderer.setSize(width, height, false);
+              camera.aspect = width / height;
+              camera.updateProjectionMatrix();
+            };
+            resize();
+            window.addEventListener('resize', resize);
+
+            let t = 0;
+            let rafId = 0;
+            const animate = () => {
+              t += 0.015;
+              const pos = geometry.attributes.position;
+              for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const y = Math.sin((x + t * 10) * 0.08) * 0.8 + Math.cos((z + t * 10) * 0.06) * 0.8;
+                pos.setY(i, y);
+              }
+              pos.needsUpdate = true;
+              mesh.rotation.z += 0.0003;
+              renderer.render(scene, camera);
+              rafId = requestAnimationFrame(animate);
+            };
+            rafId = requestAnimationFrame(animate);
+            console.debug('[HeroWave] Inicializado. THREE', { rev: THREERef.REVISION, points: geometry.attributes.position.count });
+
+            cleanup = () => {
+              cancelAnimationFrame(rafId);
+              window.removeEventListener('resize', resize);
+              renderer.dispose();
+              material.dispose();
+              geometry.dispose();
+            };
+            return true;
+          };
+
+          if (!tryInit()) {
+            let attempts = 0;
+            pollId = window.setInterval(() => {
+              attempts += 1;
+              if (tryInit() || attempts > 120) {
+                window.clearInterval(pollId);
+              }
+            }, 50);
+            if (attempts === 0) {
+              console.debug('[HeroWave] Aguardando THREE carregar...');
+            }
+          }
+
+          return () => {
+            if (pollId) window.clearInterval(pollId);
+            if (typeof cleanup === 'function') cleanup();
+          };
+        }, [canvasId]);
+      };
+
+      const Hero = () => {
+        useHeroWave('hero-canvas');
+        return (
+          <header className="relative overflow-hidden">
+            <canvas id="hero-canvas" className="absolute inset-0 w-full h-full z-0 pointer-events-none"/>
+            <Container className="pt-36 md:pt-[18vh] pb-36 md:pb-[18vh]">
+              <div className="relative z-10 text-center">
+                <h1 className="text-4xl md:text-6xl font-semibold tracking-tight text-white">Análise Estratégica — Supervip</h1>
+                <p className="text-[hsl(var(--muted-foreground))] mt-4 md:text-xl">Transformação Digital de Marketplace</p>
+                <div className="mt-6">
+                  <div className="text-xs uppercase tracking-wider text-white/60 mb-2">Equipe 02</div>
+                  <nav aria-label="Integrantes da equipe" className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-2 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm border-l-2 border-indigo-400/40">
+                    <span className="text-sm text-white/80">Gabriel Lodi Mariano</span>
+                    <span className="text-white/40">•</span>
+                    <span className="text-sm text-white/80">Giovanna Carolli</span>
+                    <span className="text-white/40">•</span>
+                    <span className="text-sm text-white/80">Lucas Tadeu Teixeira Nogueira</span>
+                    <span className="text-white/40">•</span>
+                    <span className="text-sm text-white/80">Leonardo Jesuíno Marques Martfeld</span>
+                  </nav>
+                </div>
+              </div>
+            </Container>
+          </header>
+        );
+      };
+
+      // ---------- Cards de Prioridade (lado esquerdo) ----------
+      const PriorityCard = ({ icon, title, description }) => (
+        <Card>
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-[hsl(var(--primary))]/30 via-white/10 to-transparent grid place-items-center text-white/90">
+              {icon}
+            </div>
+            <div>
+              <div className="text-white font-semibold">{title}</div>
+              <p className="text-sm text-white/70 mt-1">{description}</p>
+            </div>
+          </div>
+        </Card>
+      );
+
+      // ---------- Cards de Métrica com gradiente (lado direito) ----------
+      const GradientMetricCard = ({ title, bullets = [], right = null, gradient = 'from-emerald-500 to-teal-500' }) => (
+        <div className={`relative rounded-2xl shadow-glow border border-white/10 overflow-hidden`}> 
+          <div className={`absolute inset-0 bg-gradient-to-r ${gradient}`}></div>
+          <div className="relative grid grid-cols-[1fr_auto] gap-4 p-6 md:p-7">
+            <div>
+              <div className="text-white font-semibold text-lg">{title}</div>
+              <ul className="text-white/90 text-sm mt-2 space-y-1">
+                {bullets.map((b, i) => <li key={i}>• {b}</li>)}
+              </ul>
+            </div>
+            <div className="text-right flex flex-col justify-center items-end text-white/95">
+              {right}
+            </div>
+          </div>
+        </div>
+      );
+
+      const Metric = ({ value, label }) => (
+        <div className="text-right">
+          <div className="text-3xl md:text-4xl font-bold leading-none">{value}</div>
+          <div className="text-xs uppercase tracking-wider mt-1 opacity-90">{label}</div>
+        </div>
+      );
+
+      // ---------- Fluxo horizontal (AS-IS x TO-BE) ----------
+      const Step = ({ kind = 'process', label }) => {
+        const base = 'px-3 md:px-4 py-2 rounded-md text-sm bg-white/10 border border-white/15 text-white';
+        const styles = {
+          terminator: 'rounded-full',
+          process: '',
+          decision: 'rotate-45 before:block before:-rotate-45 before:content-[\'\']',
+          document: 'rounded-md',
+          data: 'rounded-md clip-path-[polygon(12%_0%,100%_0%,88%_100%,0%_100%)]'
+        };
+        return (
+          <div className={`${base} ${styles[kind] || ''}`}>{label}</div>
+        );
+      };
+
+      const FlowLine = ({ title, steps }) => (
+        <Card>
+          <div className="flex items-center justify-between mb-4">
+            <div className="text-white font-semibold">{title}</div>
+            <span className="text-xs text-white/70">ISO 5807</span>
+          </div>
+          <div className="overflow-x-auto">
+            <div className="min-w-[640px] flex items-center gap-3 md:gap-4">
+              {steps.map((s, i) => (
+                <React.Fragment key={i}>
+                  <Step kind={s.kind} label={s.label} />
+                  {i < steps.length - 1 && <div className="h-px w-10 md:w-12 bg-white/25"></div>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </Card>
+      );
+
+      // Versão expandida e hierárquica dos fluxos
+      const KindPill = ({ kind }) => {
+        const map = {
+          terminator: 'Terminator',
+          process: 'Processo',
+          decision: 'Decisão',
+          document: 'Documento',
+          data: 'Dados'
+        };
+        return <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/90">{map[kind] || 'Etapa'}</span>;
+      };
+
+      const FlowPanel = ({ title, tag, subtitle, steps, gradient }) => (
+        <div className="relative rounded-2xl border border-white/10 overflow-hidden">
+          <div className={`absolute inset-0 bg-gradient-to-br ${gradient || 'from-slate-800 via-slate-900 to-black'} opacity-90`}></div>
+          <div className="relative p-5 md:p-6">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <div className="text-xs uppercase tracking-wider text-white/80">{tag}</div>
+                <div className="text-white font-semibold text-lg">{title}</div>
+                {subtitle && <div className="text-white/80 text-sm mt-0.5">{subtitle}</div>}
+              </div>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/90">ISO 5807</span>
+            </div>
+            <div className="mt-4">
+              {steps.map((s, i) => (
+                <div key={i} className="flex items-center gap-3 md:gap-4">
+                  <div className="shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-full grid place-items-center bg-white/10 border border-white/20 text-white/95 font-semibold">
+                    {i+1}
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-white/95 text-sm md:text-base">{s.label}</div>
+                    <div className="mt-1"><KindPill kind={s.kind} /></div>
+                  </div>
+                  {i < steps.length - 1 && (
+                    <div className="shrink-0 w-10 md:w-14 h-1 rounded-full bg-gradient-to-r from-white/40 to-white/10"></div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+      // ---------- Dados ----------
+      const priorities = [
+        { title: 'Transformação de Processos', description: 'Automatizar onboarding e suporte para reduzir 70% do tempo e elevar a experiência.' },
+        { title: 'Diferenciação por Propósito', description: 'Narrativa de inclusão digital e sustentabilidade para competir com grandes players.' },
+        { title: 'Foco em Nicho Regional', description: 'Concentrar esforços em lojistas regionais e consumidores conscientes.' }
+      ];
+
+      const asIsOnboarding = [
+        { kind: 'terminator', label: 'Acesso à plataforma' },
+        { kind: 'process', label: 'Formulário manual' },
+        { kind: 'document', label: 'Envio de docs' },
+        { kind: 'process', label: 'Compliance manual' },
+        { kind: 'decision', label: 'Pendências?' },
+        { kind: 'process', label: 'Correções' },
+        { kind: 'terminator', label: 'Concluído' }
+      ];
+
+      const toBeOnboarding = [
+        { kind: 'terminator', label: 'Acesso' },
+        { kind: 'process', label: 'Chatbot orientador' },
+        { kind: 'data', label: 'APIs SERPRO' },
+        { kind: 'process', label: 'Risco automatizado' },
+        { kind: 'process', label: 'Treinamento + Certificação' },
+        { kind: 'terminator', label: 'Onboarding OK' }
+      ];
+
+      const asIsSuporte = [
+        { kind: 'terminator', label: 'Cliente com problema' },
+        { kind: 'process', label: 'Telefone / e-mail' },
+        { kind: 'process', label: 'Abertura de ticket' },
+        { kind: 'process', label: 'Triagem humana' },
+        { kind: 'terminator', label: 'Encerramento' }
+      ];
+
+      const toBeSuporte = [
+        { kind: 'terminator', label: 'Cliente com problema' },
+        { kind: 'process', label: 'Omnichannel' },
+        { kind: 'process', label: 'Chatbot + Base de conhecimento' },
+        { kind: 'process', label: 'Especialistas + Automação' },
+        { kind: 'terminator', label: 'Encerramento' }
+      ];
+
+      // Dados estratégicos (mesmo conteúdo do arquivo original)
+      const bmc = {
+        partners: ['Instituições pagamento', 'Operadores logísticos', 'Fornecedores tech', 'Organizações capacitação'],
+        activities: ['Desenvolvimento plataforma', 'Gestão pagamentos', 'Marketing digital', 'Curadoria lojistas', 'Logística fulfilment'],
+        value: ['Plataforma digital', 'Integração Pix/cartões', 'Suporte vendedor', 'Logística ágil', 'Inclusão digital', 'Sustentabilidade'],
+        relationships: ['Autoserviço digital', 'Suporte omnichannel', 'Programas fidelidade', 'Storytelling humanizado'],
+        segments: ['Lojistas B2B', 'Consumidores finais', 'Compradores conscientes', 'Foco sustentabilidade'],
+        resources: ['Tecnologia', 'Parcerias logísticas', 'Base dados', 'Equipe atendimento'],
+        channels: ['Web/mobile (70%)', 'Redes sociais', 'E-mail marketing', 'Parcerias físicas'],
+        costs: ['Desenvolvimento', 'Marketing', 'Logística', 'Suporte', 'Compliance'],
+        revenue: ['Comissões', 'Tarifas serviços', 'Serviços financeiros', 'Publicidade']
+      };
+
+      const swot = {
+        strengths: ['Reputação emergente', 'Integração Pix', 'Foco regional', 'Propósito social', 'Apelo sustentabilidade'],
+        weaknesses: ['Marca pouco conhecida', 'Usabilidade limitada', 'Cadastro burocrático', 'Pós-venda ineficiente', 'Marketing limitado'],
+        opportunities: ['Crescimento e-commerce', '90% adultos online', 'Sustentabilidade em alta', 'Social commerce', 'Inclusão digital'],
+        threats: ['Concorrentes consolidados', 'Guerra de preços', 'Volatilidade econômica', 'Mudanças regulatórias', 'Desconfiança']
+      };
+
+      const porter = {
+        suppliers: 'Médio',
+        buyers: 'Alto',
+        entrants: 'Médio',
+        substitutes: 'Alto',
+        rivalry: 'Alta',
+        strategy: 'Diferenciação por nicho e propósito'
+      };
+
+      const porterReasons = {
+        suppliers: [
+          'Provedores logísticos e de pagamento diversificados',
+          'Dependência de integrações (SERPRO/transportadoras)',
+          'Poder de barganha moderado pelo volume ainda inicial'
+        ],
+        buyers: [
+          'Consumidores e sellers sensíveis a preço e prazo',
+          'Baixo custo de troca entre marketplaces',
+          'Expectativas altas de UX e suporte omnichannel'
+        ],
+        rivalry: [
+          'Concorrentes consolidados com escala e marketing',
+          'Guerra de preços e subsídios de frete',
+          'Diferenciação por propósito ainda pouco percebida'
+        ],
+        entrants: [
+          'Barreiras tecnológicas moderadas (compliance/KYC/pagamentos)',
+          'CAC relevante para atrair sellers e consumidores',
+          'Parcerias logísticas e confiança de marca levam tempo'
+        ],
+        substitutes: [
+          'Grandes marketplaces e social commerce',
+          'Vendas diretas via Instagram/WhatsApp',
+          'Plataformas de e-commerce próprio (SaaS)'
+        ],
+        strategy: [
+          'Foco em nicho regional com curadoria de sellers',
+          'Narrativa de inclusão digital e sustentabilidade',
+          'Automação do onboarding e suporte como alavanca de eficiência'
+        ]
+      };
+
+      const porterStyles = {
+        suppliers: { border: 'border-sky-400/40', grad: 'from-sky-500/10', badge: 'bg-sky-500/10 border-sky-400/20 text-sky-200' },
+        buyers: { border: 'border-emerald-400/40', grad: 'from-emerald-500/10', badge: 'bg-emerald-500/10 border-emerald-400/20 text-emerald-200' },
+        rivalry: { border: 'border-rose-400/40', grad: 'from-rose-500/10', badge: 'bg-rose-500/10 border-rose-400/20 text-rose-200' },
+        entrants: { border: 'border-violet-400/40', grad: 'from-violet-500/10', badge: 'bg-violet-500/10 border-violet-400/20 text-violet-200' },
+        substitutes: { border: 'border-amber-400/40', grad: 'from-amber-500/10', badge: 'bg-amber-500/10 border-amber-400/20 text-amber-200' },
+        strategy: { border: 'border-indigo-400/40', grad: 'from-indigo-500/10', badge: 'bg-indigo-500/10 border-indigo-400/20 text-indigo-200' }
+      };
+
+      // ---------- Seções de contexto (Canvas, SWOT, Porter, Referências) ----------
+      const CanvasGrid = () => {
+        const accents = {
+          value: { border: 'border-emerald-400/40', grad: 'from-emerald-500/10' },
+          segments: { border: 'border-indigo-400/40', grad: 'from-indigo-500/10' },
+          channels: { border: 'border-cyan-400/40', grad: 'from-cyan-500/10' },
+          activities: { border: 'border-violet-400/40', grad: 'from-violet-500/10' },
+          partners: { border: 'border-sky-400/40', grad: 'from-sky-500/10' },
+          relationships: { border: 'border-amber-400/40', grad: 'from-amber-500/10' },
+          resources: { border: 'border-fuchsia-400/40', grad: 'from-fuchsia-500/10' },
+          costs: { border: 'border-rose-400/40', grad: 'from-rose-500/10' },
+          revenue: { border: 'border-teal-400/40', grad: 'from-teal-500/10' }
+        };
+        return (
+          <Card>
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-lg md:text-xl font-semibold text-white">Business Model Canvas — Supervip</div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
+              <Card className={`md:col-span-5 border-l-2 ${accents.value.border} bg-gradient-to-br ${accents.value.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Proposta de Valor</div>
+                <ul className="space-y-1 text-slate-200">{bmc.value.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-4 border-l-2 ${accents.segments.border} bg-gradient-to-br ${accents.segments.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Segmentos</div>
+                <ul className="space-y-1 text-slate-200">{bmc.segments.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-3 border-l-2 ${accents.channels.border} bg-gradient-to-br ${accents.channels.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Canais</div>
+                <ul className="space-y-1 text-slate-200">{bmc.channels.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+
+              <Card className={`md:col-span-4 border-l-2 ${accents.activities.border} bg-gradient-to-br ${accents.activities.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Atividades Chave</div>
+                <ul className="space-y-1 text-slate-200">{bmc.activities.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-4 border-l-2 ${accents.partners.border} bg-gradient-to-br ${accents.partners.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Parcerias Chave</div>
+                <ul className="space-y-1 text-slate-200">{bmc.partners.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-4 border-l-2 ${accents.relationships.border} bg-gradient-to-br ${accents.relationships.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Relacionamento</div>
+                <ul className="space-y-1 text-slate-200">{bmc.relationships.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+
+              <Card className={`md:col-span-4 border-l-2 ${accents.resources.border} bg-gradient-to-br ${accents.resources.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Recursos Chave</div>
+                <ul className="space-y-1 text-slate-200">{bmc.resources.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-4 border-l-2 ${accents.costs.border} bg-gradient-to-br ${accents.costs.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Estrutura de Custos</div>
+                <ul className="space-y-1 text-slate-200">{bmc.costs.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+              <Card className={`md:col-span-4 border-l-2 ${accents.revenue.border} bg-gradient-to-br ${accents.revenue.grad} to-transparent`}>
+                <div className="text-xs uppercase text-white/70 mb-2">Fontes de Receita</div>
+                <ul className="space-y-1 text-slate-200">{bmc.revenue.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+              </Card>
+            </div>
+          </Card>
+        );
+      };
+
+      const SwotGrid = () => (
+        <Card>
+          <div className="text-lg md:text-xl font-semibold text-white mb-5">Matriz SWOT — Supervip</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-white/10 p-4 bg-white/5">
+              <div className="text-sm font-semibold text-emerald-300 mb-2">Forças</div>
+              <ul className="text-slate-200 space-y-1">{swot.strengths.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+            </div>
+            <div className="rounded-xl border border-white/10 p-4 bg-white/5">
+              <div className="text-sm font-semibold text-red-300 mb-2">Fraquezas</div>
+              <ul className="text-slate-200 space-y-1">{swot.weaknesses.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+            </div>
+            <div className="rounded-xl border border-white/10 p-4 bg-white/5">
+              <div className="text-sm font-semibold text-sky-300 mb-2">Oportunidades</div>
+              <ul className="text-slate-200 space-y-1">{swot.opportunities.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+            </div>
+            <div className="rounded-xl border border-white/10 p-4 bg-white/5">
+              <div className="text-sm font-semibold text-yellow-300 mb-2">Ameaças</div>
+              <ul className="text-slate-200 space-y-1">{swot.threats.map((i, idx) => <li key={idx}>• {i}</li>)}</ul>
+            </div>
+          </div>
+        </Card>
+      );
+
+      const Porter = () => (
+        <Card>
+          <div className="text-lg md:text-xl font-semibold text-white mb-5">Cinco Forças de Porter — Supervip</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 border-l-2 ${porterStyles.suppliers.border} bg-gradient-to-br ${porterStyles.suppliers.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Poder dos Fornecedores</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.suppliers.badge}`}>{porter.suppliers}</span>
+              </div>
+              <div className="text-white text-lg">{porter.suppliers}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.suppliers.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 border-l-2 ${porterStyles.buyers.border} bg-gradient-to-br ${porterStyles.buyers.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Poder dos Compradores</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.buyers.badge}`}>{porter.buyers}</span>
+              </div>
+              <div className="text-white text-lg">{porter.buyers}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.buyers.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 border-l-2 ${porterStyles.rivalry.border} bg-gradient-to-br ${porterStyles.rivalry.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Rivalidade entre Concorrentes</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.rivalry.badge}`}>{porter.rivalry}</span>
+              </div>
+              <div className="text-white text-lg">{porter.rivalry}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.rivalry.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 md:col-span-1 border-l-2 ${porterStyles.entrants.border} bg-gradient-to-br ${porterStyles.entrants.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Ameaça de Novos Entrantes</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.entrants.badge}`}>{porter.entrants}</span>
+              </div>
+              <div className="text-white text-lg">{porter.entrants}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.entrants.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 md:col-span-1 border-l-2 ${porterStyles.substitutes.border} bg-gradient-to-br ${porterStyles.substitutes.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Ameaça de Substitutos</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.substitutes.badge}`}>{porter.substitutes}</span>
+              </div>
+              <div className="text-white text-lg">{porter.substitutes}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.substitutes.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+            <div className={`rounded-xl p-4 border border-white/10 bg-white/5 md:col-span-1 border-l-2 ${porterStyles.strategy.border} bg-gradient-to-br ${porterStyles.strategy.grad} to-transparent`}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs uppercase text-white/70">Estratégia</div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border ${porterStyles.strategy.badge}`}>Foco</span>
+              </div>
+              <div className="text-slate-200">{porter.strategy}</div>
+              <ul className="mt-2 text-slate-300 text-sm space-y-1 list-disc list-inside">
+                {porterReasons.strategy.map((i, idx) => <li key={idx}>{i}</li>)}
+              </ul>
+            </div>
+          </div>
+        </Card>
+      );
+
+      const References = () => (
+        <Card>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-2">
+            <div className="text-lg md:text-xl font-semibold text-white">Referências</div>
+            <span className="text-xs text-white/60">Fontes que originam os conteúdos desta apresentação</span>
+          </div>
+          <ul className="text-slate-300 text-sm space-y-1 list-disc list-inside">
+            <li><a className="text-brand-300 hover:text-brand-200 underline" href="https://chatgpt.com/canvas/shared/689549b03ca48191ba6b9f9f726bf1a0" target="_blank" rel="noreferrer">Supervip Flows ISO 5807 (visual)</a></li>
+            <li><a className="text-brand-300 hover:text-brand-200 underline" href="https://aegfkzym.gensparkspace.com" target="_blank" rel="noreferrer">Análise Estratégica — Supervip (gensparkspace)</a></li>
+            <li><a className="text-brand-300 hover:text-brand-200 underline" href="https://www.genspark.ai/agents?id=fffea9e1-e15d-4e40-9bea-de18438edba6" target="_blank" rel="noreferrer">GenSpark Agent</a></li>
+            <li><a className="text-brand-300 hover:text-brand-200 underline" href="https://chatgpt.com/s/68a4f00871088191bcd04e34a0e51c7a" target="_blank" rel="noreferrer">Análise consolidada</a></li>
+          </ul>
+        </Card>
+      );
+
+      // ---------- Wrappers de seção para uso no outline ----------
+      const SectionCanvas = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Modelo de Negócio" title="Business Model Canvas" />
+            <CanvasGrid />
+          </Container>
+        </section>
+      );
+
+      const SectionSwot = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Análise Estratégica" title="Matriz SWOT" />
+            <SwotGrid />
+          </Container>
+        </section>
+      );
+
+      const SectionPorter = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Ambiente Competitivo" title="Cinco Forças de Porter" />
+            <Porter />
+          </Container>
+        </section>
+      );
+
+      const SectionReferences = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Fontes" title="Referências e Links" />
+            <References />
+          </Container>
+        </section>
+      );
+
+      // ---------- Roadmap ----------
+      const RoadmapCard = ({ title, period, items = [], accent = 'border-sky-400/40' }) => (
+        <Card className={`border-l-2 ${accent}`}>
+          <div className="grid gap-2">
+            <div className="text-white text-lg font-semibold">{title}</div>
+            <div className="text-white/80 text-sm">{period}</div>
+            <ul className="text-slate-200 text-sm mt-2 space-y-1">
+              {items.map((i, idx) => <li key={idx}>• {i}</li>)}
+            </ul>
+          </div>
+        </Card>
+      );
+
+      const SectionRoadmap = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Roadmap de Implementação" title="Fases e prioridades" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+              <RoadmapCard title="Fase 1: Fundações" period="3–6 meses" accent="border-cyan-400/40" items={[
+                'Implementar chatbot orientador',
+                'Integração APIs SERPRO',
+                'Redesign UX/UI crítico',
+                'Base conhecimento FAQ'
+              ]} />
+              <RoadmapCard title="Fase 2: Automação" period="6–12 meses" accent="border-fuchsia-400/40" items={[
+                'IA para análise de riscos',
+                'Suporte omnichannel completo',
+                'Programa certificação lojistas',
+                'Automação logística reversa'
+              ]} />
+              <RoadmapCard title="Fase 3: Escala" period="12+ meses" accent="border-amber-400/40" items={[
+                'Expansão regional',
+                'Serviços financeiros para lojistas',
+                'Plataforma de marketing integrada',
+                'Consolidação marca propósito'
+              ]} />
+            </div>
+          </Container>
+        </section>
+      );
+
+      // ---------- Metas e KPIs ----------
+      const Kpi = ({ value, label }) => (
+        <Card>
+          <div className="text-center">
+            <div className="text-3xl md:text-4xl font-bold text-white">{value}</div>
+            <div className="text-xs uppercase tracking-wider text-white/80 mt-1">{label}</div>
+          </div>
+        </Card>
+      );
+
+      const SectionGoals = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Meta Estratégica 2025" title="Posicionar Supervip como líder em inclusão digital e sustentabilidade" subtitle="Processos 70% mais eficientes e experiência diferenciada para lojistas regionais." />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+              <Kpi value="5.000+" label="Lojistas Ativos" />
+              <Kpi value="R$ 100M+" label="GMV Anual" />
+              <Kpi value="15%" label="Market Share Regional" />
+            </div>
+          </Container>
+        </section>
+      );
+
+      // ---------- PDCA (Melhoria contínua) ----------
+      const SectionPDCA = () => {
+        const [data, setData] = useState(null);
+
+        // Dataset demonstrativo coerente com o projeto (fallback quando abrir via file://)
+        const pdcaDemo = {
+          version: 1,
+          lastUpdated: '2025-03-01',
+          initiatives: [
+            {
+              id: 'INIT-001',
+              title: 'Onboarding self-service de sellers',
+              owner: 'Equipe Marketplace',
+              status: 'em-progresso',
+              phase: 'do',
+              hypothesis: 'Automação reduz em 40% o lead time',
+              impactExpected: { kpi: 'LeadTimeAtivacao', delta: -40, unit: '%' },
+              dates: { plannedStart: '2025-01-10', plannedEnd: '2025-03-30', actualStart: '2025-01-15' },
+              kpis: [
+                { name: 'LeadTimeAtivacao (dias)', baseline: 15, current: 11, target: 9, unit: 'dias' },
+                { name: 'Conversao de Sellers', baseline: 8, current: 10, target: 12, unit: '%' }
+              ],
+              notes: [
+                { date: '2025-02-01', type: 'risk', text: 'Dependência de integração ERP' },
+                { date: '2025-02-15', type: 'decision', text: 'Checklist único padronizado' }
+              ]
+            },
+            {
+              id: 'INIT-002',
+              title: 'Suporte omnichannel + base de conhecimento',
+              owner: 'CX',
+              status: 'em-validacao',
+              phase: 'check',
+              hypothesis: 'Autoatendimento resolve 30% dos contatos',
+              impactExpected: { kpi: 'TaxaAutoResolucao', delta: 30, unit: '%' },
+              kpis: [
+                { name: 'Tempo Médio de Resposta', baseline: 18, current: 9, target: 8, unit: 'min' },
+                { name: 'Taxa de Auto-resolução', baseline: 0, current: 24, target: 30, unit: '%' }
+              ],
+              notes: [
+                { date: '2025-02-10', type: 'insight', text: 'Artigos “troca e devolução” cobrem 45% das buscas' }
+              ]
+            },
+            {
+              id: 'INIT-003',
+              title: 'Certificação e treinamento de lojistas',
+              owner: 'Operações',
+              status: 'a-fazer',
+              phase: 'plan',
+              hypothesis: 'Qualificação reduz retrabalho em 25% e melhora NPS',
+              impactExpected: { kpi: 'RetrabalhoPosVenda', delta: -25, unit: '%' },
+              kpis: [
+                { name: 'NPS Sellers', baseline: 52, current: 52, target: 65, unit: 'pontos' }
+              ],
+              notes: []
+            },
+            {
+              id: 'INIT-004',
+              title: 'Logística reversa automatizada',
+              owner: 'Operações',
+              status: 'concluida',
+              phase: 'act',
+              hypothesis: 'Automação reduz SLA de devolução em 30% e custo em 12%',
+              impactExpected: { kpi: 'SLADevolucao', delta: -30, unit: '%' },
+              kpis: [
+                { name: 'SLA de Devolução', baseline: 10, current: 7, target: 7, unit: 'dias' },
+                { name: 'Custo Médio Devolução', baseline: 22, current: 19, target: 19, unit: 'R$' }
+              ],
+              notes: [
+                { date: '2025-01-28', type: 'result', text: 'Padronização aplicada após piloto em 2 regiões' }
+              ]
+            }
+          ]
+        };
+
+        useEffect(() => {
+          fetch('data/pdca.json')
+            .then((r) => (r && r.ok ? r.json() : Promise.reject()))
+            .then(setData)
+            .catch(() => setData(pdcaDemo));
+        }, []);
+
+        const initiatives = (data && data.initiatives) || [];
+        const phases = ['plan', 'do', 'check', 'act'];
+        const phaseConfig = {
+          plan:  { label: 'Plan',  icon: '📝', badge: 'bg-sky-500/10 border-sky-400/20 text-sky-200',       accent: 'border-l-2 border-sky-400/40' },
+          do:    { label: 'Do',    icon: '⚙️',  badge: 'bg-violet-500/10 border-violet-400/20 text-violet-200', accent: 'border-l-2 border-violet-400/40' },
+          check: { label: 'Check', icon: '🔍', badge: 'bg-amber-500/10 border-amber-400/20 text-amber-200',  accent: 'border-l-2 border-amber-400/40' },
+          act:   { label: 'Act',   icon: '✅', badge: 'bg-emerald-500/10 border-emerald-400/20 text-emerald-200', accent: 'border-l-2 border-emerald-400/40' }
+        };
+
+        const allKpis = initiatives.flatMap((i) => (i.kpis || []).map((k) => ({ ...k, initiative: i.title })) );
+        const allNotes = initiatives
+          .flatMap((i) => (i.notes || []).map((n) => ({ ...n, initiative: i.title })))
+          .sort((a, b) => (new Date(b.date) - new Date(a.date)));
+
+        // Heurísticas de estilo para KPIs (ícones/cores/direção de melhoria)
+        const kpiConfigForName = (name = '') => {
+          const n = String(name).toLowerCase();
+          if (n.includes('tempo') || n.includes('lead') || n.includes('sla') || n.includes('min') || n.includes('dias')) {
+            return { icon: '⏱️', border: 'border-sky-400/40', direction: 'down' };
+          }
+          if (n.includes('convers') || n.includes('taxa')) {
+            return { icon: '📈', border: 'border-emerald-400/40', direction: 'up' };
+          }
+          if (n.includes('nps')) {
+            return { icon: '💬', border: 'border-violet-400/40', direction: 'up' };
+          }
+          if (n.includes('custo') || n.includes('preço') || n.includes('custo')) {
+            return { icon: '💰', border: 'border-amber-400/40', direction: 'down' };
+          }
+          return { icon: '📊', border: 'border-white/20', direction: 'up' };
+        };
+
+        const computeProgress = (k, direction) => {
+          const base = Number(k.baseline);
+          const cur = Number(k.current);
+          if (!isFinite(base) || !isFinite(cur)) return { positive: false, delta: 0, arrow: '' };
+          const raw = direction === 'down' ? base - cur : cur - base;
+          const positive = raw >= 0;
+          const arrow = direction === 'down' ? '⬇️' : '⬆️';
+          return { positive, delta: Math.abs(Math.round(raw * 100) / 100), arrow };
+        };
+
+        return (
+          <section className="py-10 md:py-16">
+            <Container>
+              <SectionTitle eyebrow="Melhoria contínua" title="PDCA — Backlog e Resultados" subtitle="Acompanhe iniciativas, KPIs e decisões do ciclo Plan • Do • Check • Act." />
+
+              {/* Backlog em Kanban (Plan/Do/Check/Act lado a lado) */}
+              <div className="mb-4 text-sm text-white/80">Backlog e status em formato Kanban</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                {phases.map((p) => {
+                  const cfg = phaseConfig[p];
+                  const list = initiatives.filter((i) => (i.phase || 'plan') === p);
+                  return (
+                    <div key={p} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{cfg.icon}</span>
+                          <span className="text-sm font-semibold text-white">{cfg.label}</span>
+                        </div>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cfg.badge}`}>{list.length} itens</span>
+                      </div>
+                      <div className="space-y-3">
+                        {list.map((it) => (
+                          <Card key={it.id} className={`${cfg.accent}`}>
+                            <div>
+                              <div className="text-white font-semibold text-lg md:text-xl leading-snug">{it.title}</div>
+                              <div className="text-xs text-white/70 mt-1">Owner: {it.owner || '—'}</div>
+                            </div>
+                            <div className="mt-3 h-px bg-white/10"></div>
+                            {it.hypothesis && <div className="text-sm text-white/85 mt-2">Hipótese: {it.hypothesis}</div>}
+                            {it.impactExpected && (
+                              <div className="mt-2 text-sm text-white/80">Impacto esperado: {it.impactExpected.kpi} {String(it.impactExpected.delta)}{it.impactExpected.unit || ''}</div>
+                            )}
+                          </Card>
+                        ))}
+                        {list.length === 0 && (
+                          <div className="text-[11px] text-white/50">Vazio</div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* KPIs */}
+              <div className="mt-10 mb-3 text-sm text-white/80">KPIs por iniciativa</div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+                {allKpis.map((k, idx) => {
+                  const cfg = kpiConfigForName(k.name);
+                  const prog = computeProgress(k, cfg.direction);
+                  const badgeClass = prog.positive
+                    ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-200'
+                    : 'bg-rose-500/10 border-rose-400/20 text-rose-200';
+                  return (
+                    <Card key={idx} className={`border-l-2 ${cfg.border}`}>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start gap-2">
+                          <span className="text-lg mt-[2px]">{cfg.icon}</span>
+                          <div>
+                            <div className="text-[11px] text-white/70">{k.initiative}</div>
+                            <div className="text-white font-semibold text-base leading-snug">{k.name}</div>
+                          </div>
+                        </div>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${badgeClass}`}>{prog.arrow} {prog.delta}</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                          <div className="text-base font-bold text-white">{k.baseline}</div>
+                          <div className="text-[10px] text-white/70">Baseline</div>
+                        </div>
+                        <div>
+                          <div className="text-base font-bold text-white">{k.current}</div>
+                          <div className="text-[10px] text-white/70">Atual</div>
+                        </div>
+                        <div>
+                          <div className="text-base font-bold text-white">{k.target}</div>
+                          <div className="text-[10px] text-white/70">Meta</div>
+                        </div>
+                      </div>
+                      {k.unit && <div className="text-[10px] text-white/60 mt-2">Unidade: {k.unit}</div>}
+                    </Card>
+                  );
+                })}
+              </div>
+              {allKpis.length === 0 && (
+                <Card>
+                  <div className="text-sm text-white/70">Sem KPIs disponíveis.</div>
+                </Card>
+              )}
+
+              {/* Histórico */}
+              <div className="mt-10 mb-3 text-sm text-white/80">Histórico de eventos (mais recentes primeiro)</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {allNotes.map((n, idx) => {
+                  const typeAccent = {
+                    decision: 'border-indigo-400/40',
+                    insight: 'border-amber-400/40',
+                    risk: 'border-rose-400/40',
+                    result: 'border-emerald-400/40'
+                  };
+                  const accent = typeAccent[String(n.type).toLowerCase()] || 'border-white/15';
+                  return (
+                    <Card key={idx} className={`rounded-lg border-l-2 ${accent} min-h-[120px]`}>
+                      <div className="text-xs text-white/60">{n.date} • {n.type}</div>
+                      <div className="text-white mt-1 text-base font-medium">{n.text}</div>
+                      <div className="text-[10px] text-white/60 mt-2">Iniciativa: {n.initiative}</div>
+                    </Card>
+                  );
+                })}
+                {allNotes.length === 0 && (
+                  <Card className="md:col-span-2 rounded-lg">
+                    <div className="text-sm text-white/70">Sem eventos no histórico.</div>
+                  </Card>
+                )}
+              </div>
+            </Container>
+          </section>
+        );
+      };
+
+      // Ordem padrão (pode ser substituída pela ordem do GenSpark)
+      const outline = [
+        'hero',
+        'flows',
+        'diagram',
+        'diagramToBe',
+        'canvas',
+        'swot',
+        'porter',
+        'competitive',
+        'summary',
+        'roadmap',
+        'pdca',
+        'goals',
+        'references'
+      ];
+
+      // ---------- Seção principal inspirada no mock ----------
+      const StrategicSummary = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+              <div>
+                <SectionTitle eyebrow="Conclusões e Recomendações Estratégicas" title="Prioridades Estratégicas" />
+                <div className="space-y-4">
+                  <PriorityCard
+                    icon={<span>✅</span>}
+                    title={priorities[0].title}
+                    description={priorities[0].description}
+                  />
+                  <PriorityCard
+                    icon={<span>💜</span>}
+                    title={priorities[1].title}
+                    description={priorities[1].description}
+                  />
+                  <PriorityCard
+                    icon={<span>📍</span>}
+                    title={priorities[2].title}
+                    description={priorities[2].description}
+                  />
+                </div>
+              </div>
+              <div>
+                <SectionTitle eyebrow="Impactos Esperados" title="Resultados previstos" />
+                <div className="space-y-4">
+                  <GradientMetricCard
+                    title="Eficiência Operacional"
+                    bullets={[ 'Redução tempo onboarding', 'Melhoria satisfação cliente' ]}
+                    gradient="from-emerald-500 via-green-500 to-teal-500"
+                    right={<div className="space-y-3"><Metric value="70%" label="tempo" /><Metric value="40%" label="satisfação" /></div>}
+                  />
+                  <GradientMetricCard
+                    title="Crescimento Esperado"
+                    bullets={[ 'Novos lojistas/mês', 'Retenção lojistas' ]}
+                    gradient="from-sky-500 via-blue-500 to-indigo-500"
+                    right={<div className="space-y-3"><Metric value="+150%" label="novos" /><Metric value="85%" label="retenção" /></div>}
+                  />
+                  <GradientMetricCard
+                    title="Vantagem Competitiva"
+                    bullets={[ 'Diferenciação no mercado', 'Sustentabilidade do modelo' ]}
+                    gradient="from-fuchsia-500 via-purple-500 to-violet-500"
+                    right={<div className="space-y-2"><div className="text-2xl md:text-3xl font-bold">ALTA</div><div className="text-2xl md:text-3xl font-bold">FORTE</div></div>}
+                  />
+                </div>
+              </div>
+            </div>
+          </Container>
+        </section>
+      );
+
+      // ---------- Seção de fluxos ----------
+      const Flows = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Fluxos Principais" title="AS‑IS → TO‑BE com destaques" subtitle="Demonstração horizontal com leitura rápida e forte contraste." />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <FlowPanel
+                title="Onboarding de Lojistas"
+                tag="AS‑IS"
+                steps={asIsOnboarding}
+                gradient="from-rose-500 via-pink-500 to-fuchsia-600"
+              />
+              <FlowPanel
+                title="Onboarding de Lojistas"
+                tag="TO‑BE"
+                steps={toBeOnboarding}
+                gradient="from-emerald-500 via-green-500 to-teal-600"
+              />
+            </div>
+            <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <FlowPanel
+                title="Suporte Pós‑venda"
+                tag="AS‑IS"
+                steps={asIsSuporte}
+                gradient="from-amber-500 via-orange-500 to-rose-600"
+              />
+              <FlowPanel
+                title="Suporte Pós‑venda"
+                tag="TO‑BE"
+                steps={toBeSuporte}
+                gradient="from-sky-500 via-blue-500 to-indigo-600"
+              />
+            </div>
+          </Container>
+        </section>
+      );
+
+      // ---------- Fluxograma ISO 5807 (Imagem com scroll) ----------
+      const FlowDiagram = () => (
+        <Card>
+          <div className="text-sm text-white/80 mb-4">Onboarding de lojistas — AS‑IS (imagem)</div>
+          <div className="overflow-x-auto -mx-2 md:-mx-4 rounded-xl border border-white/10 bg-white/5">
+            <div className="min-w-[1600px] p-3">
+              <picture>
+                <source srcSet="assets/onboarding-as-is.png" type="image/png" />
+                <img
+                  src="assets/onboarding-as-is.svg"
+                  alt="Fluxograma Onboarding AS‑IS (ISO 5807)"
+                  className="h-[640px] w-auto select-none mx-auto"
+                />
+              </picture>
+            </div>
+          </div>
+          <div className="mt-4 text-xs text-white/70">
+            Legenda ISO 5807 (aprox.): Terminator (círculo) • Process (retângulo arredondado) • Decision (losango) • Document/IO (paralelogramo) • Setas representam sequência.
+          </div>
+          {/* Índice acoplado (AS-IS) */}
+          <div className="mt-4 -mx-2 md:-mx-4 border-t border-white/10 bg-white/[0.03] rounded-b-xl">
+            <div className="overflow-x-auto">
+              <ol className="min-w-[960px] flex items-center gap-4 p-3">
+                {asIsOnboarding.map((s, i) => (
+                  <li key={i} className="flex items-center gap-2 text-slate-200">
+                    <span className="w-6 h-6 rounded-full bg-white/10 border border-white/20 grid place-items-center text-[12px]">{i+1}</span>
+                    <span className="text-sm whitespace-nowrap">{s.label}</span>
+                    {i < asIsOnboarding.length - 1 && <span className="h-px w-6 bg-white/15 mx-1"></span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </Card>
+      );
+
+      const SectionOnboardingDiagram = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Onboarding de lojistas — AS‑IS" title="Fluxograma detalhado (ISO 5807)" />
+            <FlowDiagram />
+          </Container>
+        </section>
+      );
+
+      // ---------- Fluxograma TO-BE (Imagem com scroll) ----------
+      const FlowDiagramToBe = () => (
+        <Card>
+          <div className="text-sm text-white/80 mb-4">Onboarding de lojistas — TO‑BE (imagem)</div>
+          <div className="overflow-x-auto -mx-2 md:-mx-4 rounded-xl border border-white/10 bg-white/5">
+            <div className="min-w-[1600px] p-3 grid place-items-center">
+              <picture>
+                <source srcSet="assets/onboarding-to-be.png" type="image/png" />
+                <img
+                  src="assets/onboarding-to-be.svg"
+                  alt="Fluxograma Onboarding TO‑BE (ISO 5807) — placeholder. Substitua por sua imagem em assets/onboarding-to-be.svg ou .png"
+                  className="h-[640px] w-auto select-none opacity-70"
+                />
+              </picture>
+            </div>
+          </div>
+          <div className="mt-4 text-xs text-white/70">
+            Dica: substitua o placeholder adicionando seu arquivo em <code>assets/onboarding-to-be.svg</code> (ou <code>.png</code>) e mantenha dimensões amplas para melhor leitura.
+          </div>
+        </Card>
+      );
+
+      const SectionOnboardingDiagramToBe = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Onboarding de lojistas — TO‑BE" title="Fluxograma detalhado (ISO 5807)" />
+            <FlowDiagramToBe />
+          </Container>
+        </section>
+      );
+
+      // ---------- Rodapé ----------
+      const Footer = () => (
+        <footer className="py-10 text-center text-white/40 text-xs">
+          Supervip — MBA Executivo FGV • {new Date().getFullYear()}
+        </footer>
+      );
+
+      // ---------- Análise Competitiva ----------
+      const IntensityCard = ({ level, items = [], gradient }) => (
+        <div className="relative rounded-2xl overflow-hidden border border-white/10">
+          <div className={`absolute inset-0 bg-gradient-to-r ${gradient}`}></div>
+          <div className="relative p-6">
+            <div className="text-white/90 text-sm mb-1">Intensidade</div>
+            <div className="text-white font-semibold text-xl">{level}</div>
+            <ul className="text-white/95 text-sm mt-3 space-y-1">
+              {items.map((i, idx) => <li key={idx}>• {i}</li>)}
+            </ul>
+          </div>
+        </div>
+      );
+
+      const SectionCompetitive = () => (
+        <section className="py-10 md:py-16">
+          <Container>
+            <SectionTitle eyebrow="Análise Competitiva" title="Intensidade competitiva por força" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+              <IntensityCard level="ALTA" gradient="from-fuchsia-600 to-purple-700" items={[ 'Rivalidade entre concorrentes', 'Poder dos compradores', 'Produtos substitutos' ]} />
+              <IntensityCard level="MÉDIA" gradient="from-indigo-600 to-sky-600" items={[ 'Poder dos fornecedores', 'Novos entrantes' ]} />
+            </div>
+          </Container>
+        </section>
+      );
+
+      const App = () => {
+        const renderByKey = (key) => {
+          switch (key) {
+            case 'hero': return <Hero />;
+            case 'summary': return <StrategicSummary />;
+            case 'flows': return <Flows />;
+            case 'diagram': return <SectionOnboardingDiagram />;
+            case 'diagramToBe': return <SectionOnboardingDiagramToBe />;
+            case 'canvas': return <SectionCanvas />;
+            case 'swot': return <SectionSwot />;
+            case 'porter': return <SectionPorter />;
+            case 'competitive': return <SectionCompetitive />;
+            case 'roadmap': return <SectionRoadmap />;
+            case 'pdca': return <SectionPDCA />;
+            case 'goals': return <SectionGoals />;
+            case 'references': return <SectionReferences />;
+            default: return null;
+          }
+        };
+
+        return (
+          <div>
+            {outline.map((k, i) => (
+              <React.Fragment key={i}>{renderByKey(k)}</React.Fragment>
+            ))}
+            <Footer />
+          </div>
+        );
+      };
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
+
+

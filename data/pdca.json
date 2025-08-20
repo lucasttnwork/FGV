@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "lastUpdated": "2025-01-01",
+  "initiatives": [
+    {
+      "id": "INIT-001",
+      "title": "Onboarding de sellers (self-service)",
+      "owner": "Equipe Marketplace",
+      "status": "em-progresso",
+      "phase": "do",
+      "problem": "Tempo médio de ativação alto",
+      "hypothesis": "Automação reduz em 40%",
+      "impactExpected": { "kpi": "LeadTimeAtivacao", "delta": -40, "unit": "%" },
+      "dates": { "plannedStart": "2025-01-10", "plannedEnd": "2025-03-30", "actualStart": "2025-01-15" },
+      "kpis": [
+        { "name": "LeadTimeAtivacao", "baseline": 15, "current": 11, "target": 9, "unit": "dias" },
+        { "name": "ConversaoSellers", "baseline": 8, "current": 10, "target": 12, "unit": "%" }
+      ],
+      "notes": [
+        { "date": "2025-02-01", "type": "risk", "text": "Dependência de TI para integração com ERP" },
+        { "date": "2025-02-15", "type": "decision", "text": "Padronizar fluxo com checklist único" }
+      ]
+    },
+    {
+      "id": "INIT-002",
+      "title": "Suporte omnichannel com base de conhecimento",
+      "owner": "CX",
+      "status": "a-fazer",
+      "phase": "plan",
+      "hypothesis": "Autoatendimento resolve 30% dos contatos",
+      "impactExpected": { "kpi": "TaxaAutoResolucao", "delta": 30, "unit": "%" },
+      "kpis": [
+        { "name": "TempoMedioResposta", "baseline": 18, "current": 18, "target": 8, "unit": "min" }
+      ],
+      "notes": []
+    }
+  ]
+}
+
+

@@ -1,0 +1,16 @@
+{
+  "name": "fgv-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site estático FGV servido via Node/Express para deploy na Railway",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "three": "^0.164.1"
+  }
+}

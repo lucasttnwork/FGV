@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="700" viewBox="0 0 1800 700">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1800" height="700" fill="url(#g)"/>
+  <g font-family="Inter, ui-sans-serif, system-ui" fill="#e5e7eb" text-anchor="middle">
+    <text x="900" y="200" font-size="46" font-weight="700">Placeholder do fluxograma</text>
+    <text x="900" y="260" font-size="28">Coloque o arquivo</text>
+    <text x="900" y="300" font-size="32" font-weight="800">assets/onboarding-as-is.png</text>
+    <text x="900" y="340" font-size="28">nesta pasta para exibir a imagem final</text>
+  </g>
+  <rect x="560" y="420" width="680" height="120" rx="20" fill="#ffffff10" stroke="#ffffff30"/>
+  <text x="900" y="490" fill="#c7d2fe" font-size="22" text-anchor="middle">Dica: você também pode clicar em "Carregar imagem" na interface para pré-visualizar um arquivo local sem mover para a pasta.</text>
+</svg>
+
